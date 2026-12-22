@@ -904,6 +904,24 @@ class SemaphoreAPIClient:
         if inventory_id is not None:
             payload["inventory_id"] = inventory_id
 
+        # Current Semaphore releases read Ansible task options from the nested
+        # "params" object and silently ignore the top-level fields, so a
+        # dry_run/diff request would otherwise run for real. Keep the top-level
+        # fields above for older servers and mirror them into "params".
+        params: dict[str, Any] = {}
+        if dry_run is not None:
+            params["dry_run"] = dry_run
+        if diff is not None:
+            params["diff"] = diff
+        if debug is not None:
+            params["debug"] = debug
+        if limit:
+            params["limit"] = [
+                part.strip() for part in limit.split(",") if part.strip()
+            ]
+        if params:
+            payload["params"] = params
+
         return self._request("POST", f"project/{project_id}/tasks", json=payload)
 
     def stop_task(self, project_id: int, task_id: int) -> dict[str, Any]:

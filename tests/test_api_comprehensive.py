@@ -318,6 +318,30 @@ class TestSemaphoreAPIClientComprehensive:
             result = mock_client.run_task(1, 1)
             assert result == mock_response
 
+    def test_run_task_ansible_options_in_params(self, mock_client):
+        """dry_run/diff/debug/limit must be sent inside the "params" object."""
+        with patch.object(
+            mock_client, "_request", return_value={"id": 1}
+        ) as mock_request:
+            mock_client.run_task(
+                1, 5, limit="web1, web2", dry_run=True, diff=True, debug=False
+            )
+            payload = mock_request.call_args.kwargs["json"]
+            assert payload["params"] == {
+                "dry_run": True,
+                "diff": True,
+                "debug": False,
+                "limit": ["web1", "web2"],
+            }
+
+    def test_run_task_without_options_has_no_params(self, mock_client):
+        """No Ansible options -> no "params" key in the payload."""
+        with patch.object(
+            mock_client, "_request", return_value={"id": 1}
+        ) as mock_request:
+            mock_client.run_task(1, 5)
+            assert "params" not in mock_request.call_args.kwargs["json"]
+
     def test_run_task_with_environment(self, mock_client):
         """Test run_task method with environment variables."""
         import json
